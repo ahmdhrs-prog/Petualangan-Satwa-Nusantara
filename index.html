@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Petualangan Satwa Nusantara — IPAS Kelas 5 SD</title>
+  <style>
+    :root {
+      --bg-top: #38bdf8;
+      --bg-mid: #0284c7;
+      --bg-bot: #0369a1;
+      --asiatis: #2563eb;
+      --peralihan: #ea580c;
+      --australis: #16a34a;
+      --yellow: #facc15;
+      --ink: #0f172a;
+      --muted: #475569;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Fredoka', 'Trebuchet MS', 'Comic Sans MS', system-ui, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 20%, var(--bg-top) 0%, var(--bg-mid) 60%, var(--bg-bot) 100%);
+      color: #fff;
+      overflow-x: hidden;
+    }
+
+    /* HUD Atas */
+    .hud {
+      position: fixed;
+      top: 12px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      z-index: 60;
+      pointer-events: none;
+    }
+    .hud > * { pointer-events: auto; }
+
+    .hud-box {
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(6px);
+      border: 3px solid rgba(255,255,255,0.85);
+      border-radius: 999px;
+      padding: 7px 18px;
+      font-size: 1rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 5px 0 rgba(0,0,0,0.2);
+    }
+
+    .hud-btn {
+      background: var(--yellow);
+      color: #1e293b;
+      border: 3px solid #fff;
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-weight: 900;
+      font-size: 0.95rem;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #a16207;
+    }
+    .hud-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #a16207; }
+
+    /* Scenes */
+    .scene {
+      display: none;
+      min-height: 100vh;
+      padding: 80px 20px 32px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .scene.active { display: flex; animation: popIn 0.25s ease; }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Container Konten */
+    .panel {
+      width: 100%;
+      max-width: 1120px;
+      background: rgba(255,255,255,0.96);
+      color: var(--ink);
+      border: 5px solid #fff;
+      border-radius: 32px;
+      padding: 26px 28px;
+      box-shadow: 0 14px 0 rgba(0,0,0,0.2);
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .panel-head h2 { font-size: 1.75rem; color: #0369a1; }
+
+    /* Navigasi Tahap Materi */
+    .materi-steps {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .step-pill {
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 0.92rem;
+      background: #e2e8f0;
+      color: #475569;
+      border: 2px solid #cbd5e1;
+    }
+    .step-pill.active {
+      background: #0284c7;
+      color: #fff;
+      border-color: #0369a1;
+    }
+
+    /* Wadah Peta Indonesia Realistis */
+    .map-frame {
+      background: #e0f2fe;
+      border: 5px solid #38bdf8;
+      border-radius: 26px;
+      padding: 16px;
+      text-align: center;
+      margin: 14px 0;
+    }
+    .map-img-real {
+      width: 100%;
+      max-height: 400px;
+      object-fit: contain;
+      border-radius: 18px;
+      background: #fff;
+      border: 3px solid #bae6fd;
+      display: block;
+      margin: 0 auto;
+    }
+    .map-legend {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .legend-item {
+      padding: 10px 14px;
+      border-radius: 14px;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.92rem;
+      text-align: left;
+      line-height: 1.4;
+    }
+    .leg-asiatis   { background: #2563eb; }
+    .leg-peralihan { background: #ea580c; }
+    .leg-australis { background: #16a34a; }
+    .map-lines-note {
+      margin-top: 12px;
+      background: #fef9c3;
+      border: 2px dashed #eab308;
+      color: #854d0e;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+
+    /* Tombol 3D */
+    .btn {
+      border: none;
+      cursor: pointer;
+      font-weight: 900;
+      font-size: 1.05rem;
+      padding: 12px 22px;
+      border-radius: 18px;
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.08s;
+    }
+    .btn:active { transform: translateY(4px); }
+    .btn-green  { background: #22c55e; box-shadow: 0 6px 0 #15803d; }
+    .btn-blue   { background: #3b82f6; box-shadow: 0 6px 0 #1d4ed8; }
+    .btn-orange { background: #f97316; box-shadow: 0 6px 0 #c2410c; }
+    .btn-yellow { background: #facc15; color: #1e293b; box-shadow: 0 6px 0 #a16207; }
+    .btn-purple { background: #8b5cf6; box-shadow: 0 6px 0 #6d28d9; }
+    .btn-red    { background: #f43f5e; box-shadow: 0 6px 0 #be123c; }
+    .btn-light  { background: #e2e8f0; color: var(--ink); box-shadow: 0 5px 0 #94a3b8; }
+
+    /* Layar Awal */
+    .game-title {
+      font-size: clamp(2.2rem, 5vw, 4.1rem);
+      font-weight: 900;
+      text-align: center;
+      line-height: 1.08;
+      color: #fef08a;
+      text-shadow: 0 7px 0 #b45309, 0 12px 22px rgba(0,0,0,0.3);
+      margin-bottom: 10px;
+    }
+    .mascot {
+      font-size: clamp(2.8rem, 6vw, 4.4rem);
+      margin-bottom: 10px;
+      animation: bob 1.7s ease-in-out infinite;
+    }
+    @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+    .home-menu {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      max-width: 900px;
+      margin-top: 16px;
+    }
+
+    /* Kotak Input Nama di Arena Game */
+    .name-bar {
+      background: #fef9c3;
+      border: 4px dashed #eab308;
+      border-radius: 22px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .name-bar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .name-bar input {
+      font-size: 1.12rem;
+      font-weight: 800;
+      padding: 10px 16px;
+      border-radius: 14px;
+      border: 3px solid #cbd5e1;
+      outline: none;
+      width: 260px;
+      color: var(--ink);
+    }
+    .name-bar input:focus { border-color: #0284c7; }
+    .active-player-tag {
+      font-weight: 900;
+      color: #854d0e;
+      font-size: 1.05rem;
+    }
+
+    /* Info Box */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .info-card {
+      background: #f8fafc;
+      border: 3px solid #e2e8f0;
+      border-radius: 20px;
+      padding: 18px;
+      line-height: 1.65;
+    }
+    .info-card h3 { color: #0284c7; margin-bottom: 8px; font-size: 1.2rem; }
+    .info-card ul, .info-card ol { margin-left: 20px; color: var(--muted); }
+
+    /* Pulau / Zona */
+    .zone-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-top: 14px;
+    }
+    .zone-island {
+      border-radius: 26px;
+      padding: 24px 18px;
+      color: #fff;
+      text-align: center;
+      cursor: pointer;
+      border: 4px solid #fef08a;
+      box-shadow: 0 10px 0 rgba(0,0,0,0.2);
+      transition: transform 0.14s;
+    }
+    .zone-island:hover { transform: translateY(-5px) scale(1.02); }
+    .z-asiatis { background: linear-gradient(145deg, #3b82f6, #1d4ed8); }
+    .z-peralihan { background: linear-gradient(145deg, #fb923c, #c2410c); }
+    .z-australis { background: linear-gradient(145deg, #22c55e, #15803d); }
+    .zone-island .big-em { font-size: 3.1rem; margin-bottom: 6px; }
+    .zone-island h3 { font-size: 1.45rem; }
+    .zone-badge {
+      display: inline-block;
+      margin-top: 10px;
+      background: rgba(255,255,255,0.28);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.88rem;
+    }
+
+    /* Daftar 8 Spesies */
+    .species-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+      margin: 18px 0;
+    }
+    .sp-card {
+      background: #f8fafc;
+      border: 3px solid #e2e8f0;
+      border-radius: 20px;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .sp-card:hover { transform: translateY(-3px); border-color: #38bdf8; background: #f0f9ff; }
+    .sp-card .em { font-size: 2.8rem; }
+    .sp-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin: 6px 0 4px;
+      text-transform: uppercase;
+    }
+    .sp-tag.flora { background: #dcfce7; color: #166534; }
+    .sp-tag.fauna { background: #dbeafe; color: #1e40af; }
+    .sp-card h4 { font-size: 1.05rem; margin-bottom: 4px; }
+    .sp-card p { font-size: 0.86rem; color: var(--muted); line-height: 1.4; }
+
+    /* Kuis 5 Soal */
+    .quiz-q {
+      font-size: 1.32rem;
+      font-weight: 800;
+      background: #fef9c3;
+      border: 3px dashed #eab308;
+      border-radius: 18px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      color: #854d0e;
+    }
+    .quiz-opts { display: grid; gap: 10px; }
+    .opt-btn {
+      text-align: left;
+      padding: 14px 18px;
+      border-radius: 16px;
+      border: 3px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--ink);
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .opt-btn:hover:not(:disabled) { border-color: #0284c7; background: #e0f2fe; }
+    .opt-btn.correct { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+    .opt-btn.wrong { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
+    .fb-box {
+      margin-top: 14px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-weight: 800;
+      display: none;
+    }
+    .fb-box.show { display: block; }
+    .fb-box.ok { background: #dcfce7; color: #166534; }
+    .fb-box.err { background: #fee2e2; color: #991b1b; }
+
+    /* Game Antar Satwa */
+    .active-animal {
+      text-align: center;
+      background: #f0f9ff;
+      border: 4px solid #38bdf8;
+      border-radius: 26px;
+      padding: 18px;
+      margin: 12px auto 20px;
+      max-width: 420px;
+    }
+    .active-animal .em { font-size: 4.4rem; }
+    .active-animal h3 { font-size: 1.7rem; margin-top: 4px; }
+    .drop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .drop-btn {
+      padding: 20px 12px;
+      border-radius: 22px;
+      border: 4px dashed rgba(255,255,255,0.9);
+      color: #fff;
+      font-size: 1.25rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 0 rgba(0,0,0,0.2);
+    }
+    .drop-btn:active { transform: translateY(5px); }
+    .drop-btn.asiatis { background: #2563eb; }
+    .drop-btn.peralihan { background: #ea580c; }
+    .drop-btn.australis { background: #16a34a; }
+    .drop-btn small { display: block; font-size: 0.85rem; margin-top: 4px; opacity: 0.92; }
+
+    /* Game Selamatkan Hutan */
+    .sky-arena {
+      width: 100%;
+      height: 360px;
+      background: linear-gradient(180deg, #dcfce7 0%, #86efac 100%);
+      border: 6px solid #22c55e;
+      border-radius: 28px;
+      position: relative;
+      overflow: hidden;
+      margin-top: 12px;
+    }
+    .target-critter {
+      position: absolute;
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      border: 4px solid #fff;
+      font-size: 2.8rem;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.22);
+      animation: popIn 0.18s ease;
+    }
+    .target-critter.good { background: #fef08a; }
+    .target-critter.bad  { background: #fda4af; }
+
+    /* Podium Juara 1, 2, 3 */
+    .podium-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      align-items: end;
+      margin: 18px 0 24px;
+    }
+    .podium-card {
+      border-radius: 24px;
+      padding: 18px 14px;
+      text-align: center;
+      color: var(--ink);
+      border: 4px solid #fff;
+      box-shadow: 0 8px 0 rgba(0,0,0,0.12);
+    }
+    .podium-1 { background: linear-gradient(180deg, #fef08a, #facc15); min-height: 185px; }
+    .podium-2 { background: linear-gradient(180deg, #e2e8f0, #cbd5e1); min-height: 155px; }
+    .podium-3 { background: linear-gradient(180deg, #fed7aa, #fb923c); min-height: 138px; }
+    .podium-medal { font-size: 2.4rem; margin-bottom: 4px; }
+    .podium-rank { font-weight: 900; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .podium-name { font-size: 1.25rem; font-weight: 900; margin: 6px 0 4px; word-break: break-word; }
+    .podium-pts { font-size: 1.15rem; font-weight: 800; color: #1e293b; }
+
+    /* Tabel Papan Skor */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 1rem;
+    }
+    th, td {
+      padding: 12px 14px;
+      border-bottom: 2px solid #e2e8f0;
+      text-align: left;
+    }
+    th { background: #e0f2fe; color: #0369a1; font-weight: 900; }
+    tr:nth-child(even) { background: #f8fafc; }
+
+    /* Efek Teks Terbang */
+    .burst {
+      position: fixed;
+      font-size: 1.8rem;
+      font-weight: 900;
+      pointer-events: none;
+      z-index: 99;
+      animation: floatUp 0.8s ease forwards;
+      text-shadow: 0 3px 0 rgba(0,0,0,0.3);
+    }
+    @keyframes floatUp {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to { opacity: 0; transform: translateY(-65px) scale(1.3); }
+    }
+
+    @media (max-width: 780px) {
+      .zone-grid, .drop-grid, .podium-grid, .map-legend { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HUD Atas -->
+  <div class="hud">
+    <div class="hud-box">
+      <span>👤 <span id="hudName">Mode Belajar</span></span>
+      <span>|</span>
+      <span>⭐ <span id="hudScore">0</span></span>
+      <span>|</span>
+      <span id="hudHearts">❤️❤️❤️</span>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="hud-btn" onclick="go('home')">🏠 Beranda</button>
+      <button class="hud-btn" onclick="go('gamehub')">🎮 Game</button>
+      <button class="hud-btn" onclick="go('scores')">🏆 Rekapan</button>
+      <button class="hud-btn" id="btnSound" onclick="toggleSound()">🔊 ON</button>
+    </div>
+  </div>
+
+  <!-- 1. BERANDA -->
+  <section id="sc-home" class="scene active">
+    <div class="mascot">🐅 🦎 🦜</div>
+    <h1 class="game-title">PETUALANGAN<br>SATWA NUSANTARA</h1>
+
+    <div class="home-menu">
+      <button class="btn btn-green" style="font-size:1.25rem; padding:16px 32px;" onclick="sfx('good'); go('materi')">📚 Mulai Belajar Materi</button>
+      <button class="btn btn-orange" style="font-size:1.25rem; padding:16px 32px;" onclick="sfx('good'); go('gamehub')">🎮 Masuk Arena Game</button>
+    </div>
+    <div class="home-menu">
+      <button class="btn btn-blue" onclick="go('cptp')">🎯 CP &amp; TP</button>
+      <button class="btn btn-purple" onclick="go('cara')">📖 Cara Penggunaan &amp; Main</button>
+      <button class="btn btn-yellow" onclick="go('identitas')">👨‍🏫 Identitas</button>
+      <button class="btn btn-light" onclick="go('scores')">🏆 Rekapan &amp; Juara</button>
+    </div>
+  </section>
+
+  <!-- 2. CP & TP -->
+  <section id="sc-cptp" class="scene">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>🎯 Capaian &amp; Tujuan Pembelajaran</h2>
+        <button class="btn btn-light" onclick="go('home')">← Kembali</button>
+      </div>
+      <div class="info-grid">
+        <div class="info-card">
+          <h3>Capaian Pembelajaran (CP)</h3>
+          <p style="color:var(--muted);">
+            Peserta didik mengenal letak dan kondisi geografis negara Indonesia melalui peta konvensional/digital,
+            serta memahami keanekaragaman hayati (flora dan fauna) dan upaya pelestariannya dalam kehidupan sehari-hari.
+          </p>
+        </div>
+        <div class="info-card">
+          <h3>Tujuan Pembelajaran (TP)</h3>
+          <ol>
+            <li>Menjelaskan pengertian dasar <strong>flora</strong> dan <strong>fauna</strong>.</li>
+            <li>Membedakan 3 wilayah persebaran flora &amp; fauna di Indonesia (<strong>Asiatis, Peralihan, Australis</strong>) berdasarkan garis Wallace dan Weber.</li>
+            <li>Menyebutkan contoh flora dan fauna khas pada setiap wilayah.</li>
+            <li>Menunjukkan sikap peduli dan upaya menjaga kelestarian alam.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. CARA PENGGUNAAN & MAIN -->
+  <section id="sc-cara" class="scene">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>📖 Cara Penggunaan &amp; Bermain</h2>
+        <button class="btn btn-light" onclick="go('home')">← Kembali</button>
+      </div>
+      <div class="info-grid">
+        <div class="info-card">
+          <h3>Tahap 1: Penjelasan Materi (Guru &amp; Kelas)</h3>
+          <ol>
+            <li>Pilih <strong>Mulai Belajar Materi</strong> di halaman Beranda (tidak perlu mengisi nama).</li>
+            <li>Pelajari pengertian <strong>Flora &amp; Fauna</strong> terlebih dahulu, lalu amati <strong>Peta Pembagian Wilayah Indonesia</strong>.</li>
+            <li>Pilih 3 zona wilayah (<strong>Asiatis, Peralihan, Australis</strong>), sentuh kartu spesies untuk mendengar suara, lalu kerjakan <strong>5 soal tantangan</strong> bersama-sama.</li>
+          </ol>
+        </div>
+        <div class="info-card">
+          <h3>Tahap 2: Arena Game (Bergantian)</h3>
+          <ol>
+            <li>Masuk ke menu <strong>Arena Game</strong>.</li>
+            <li>Sebelum bermain, masukkan <strong>Nama Siswa</strong> (jika individu) atau <strong>Nama Kelompok</strong> (jika berkelompok), lalu klik <strong>Simpan Pemain</strong>.</li>
+            <li>Setelah satu pemain selesai, layar otomatis kembali ke menu pengisian nama untuk giliran berikutnya (skor tersimpan rahasia).</li>
+            <li>Setelah semua selesai bermain, klik <strong>Rekapan &amp; Juara</strong> untuk melihat skor seluruh pemain dan podium <strong>Juara 1, 2, dan 3</strong> bersama-sama.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. IDENTITAS -->
+  <section id="sc-identitas" class="scene">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>👨‍🏫 Identitas Media Pembelajaran</h2>
+        <button class="btn btn-light" onclick="go('home')">← Kembali</button>
+      </div>
+      <div class="info-card">
+        <ul>
+          <li><strong>Judul Media:</strong> Petualangan Satwa Nusantara (IPAS Kelas 5 SD)</li>
+          <li><strong>Materi:</strong> Bab 6 — Indonesiaku Kaya Raya (Topik B: Indonesiaku Kaya Hayatinya)</li>
+          <li><strong>Lokasi Observasi:</strong> SD Negeri Tunggorono, Kecamatan Kutoarjo, Kabupaten Purworejo</li>
+          <li><strong>Pengembang:</strong> Ahmad Haris Nurudin &amp; Tim Mahasiswa PGSD Universitas Muhammadiyah Purworejo (UMPWR)</li>
+          <li><strong>Perangkat Sasaran:</strong> TV <em>Interactive Flat Panel</em> (IFP) / Laptop / Tablet</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5A. MATERI TAHAP 1: PENGERTIAN FLORA & FAUNA -->
+  <section id="sc-materi" class="scene">
+    <div class="panel">
+      <div class="materi-steps">
+        <span class="step-pill active">1. Pengertian Flora &amp; Fauna</span>
+        <span class="step-pill">2. Peta Pembagian Wilayah</span>
+        <span class="step-pill">3. Detail Wilayah &amp; Tantangan</span>
+      </div>
+
+      <div class="panel-head">
+        <div>
+          <h2>📚 Pengertian Flora dan Fauna</h2>
+          <p style="color:var(--muted);">Pahami dahulu arti flora dan fauna sebelum mengenal pembagian wilayahnya di Indonesia.</p>
+        </div>
+        <button class="btn btn-yellow" onclick="speak('Flora adalah segala jenis tumbuhan di suatu wilayah, sedangkan fauna adalah segala jenis hewan yang hidup di suatu wilayah tertentu.')">
+          🔊 Dengar Penjelasan
+        </button>
+      </div>
+
+      <div class="info-grid" style="margin-bottom:22px;">
+        <div class="info-card" style="background:#dcfce7; border-color:#86efac;">
+          <div style="font-size:3rem; margin-bottom:6px;">🌿🌺🌳</div>
+          <h3 style="color:#166534; font-size:1.45rem;">Apa itu FLORA?</h3>
+          <p style="color:#14532d; font-size:1.08rem;">
+            <strong>Flora</strong> adalah segala jenis <strong>tumbuhan</strong> (seperti bunga, pohon, semak, rumput, dan lumut) yang tumbuh di suatu wilayah atau masa tertentu.
+          </p>
+        </div>
+
+        <div class="info-card" style="background:#dbeafe; border-color:#93c5fd;">
+          <div style="font-size:3rem; margin-bottom:6px;">🐅🦎🦜</div>
+          <h3 style="color:#1e40af; font-size:1.45rem;">Apa itu FAUNA?</h3>
+          <p style="color:#1e3a8a; font-size:1.08rem;">
+            <strong>Fauna</strong> adalah segala jenis <strong>hewan</strong> (seperti mamalia, burung, reptil, ikan, dan serangga) yang hidup di suatu wilayah tertentu.
+          </p>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <button class="btn btn-light" onclick="go('home')">← Beranda</button>
+        <button class="btn btn-green" onclick="sfx('good'); go('materi-peta')">Lanjut: Lihat Peta Indonesia →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5B. MATERI TAHAP 2: PETA INDONESIA REALISTIS -->
+  <section id="sc-materi-peta" class="scene">
+    <div class="panel">
+      <div class="materi-steps">
+        <span class="step-pill">1. Pengertian Flora &amp; Fauna</span>
+        <span class="step-pill active">2. Peta Pembagian Wilayah</span>
+        <span class="step-pill">3. Detail Wilayah &amp; Tantangan</span>
+      </div>
+
+      <div class="panel-head">
+        <div>
+          <h2>🗺️ Peta Pembagian Wilayah Keanekaragaman Hayati</h2>
+          <p style="color:var(--muted);">Perhatikan perbedaan 3 wilayah persebaran flora dan fauna di Indonesia pada peta berikut.</p>
+        </div>
+        <button class="btn btn-yellow" onclick="speak('Indonesia terbagi menjadi tiga wilayah persebaran flora dan fauna. Wilayah barat adalah Asiatis, wilayah tengah adalah Peralihan, dan wilayah timur adalah Australis. Ketiganya dipisahkan oleh Garis Wallace dan Garis Weber.')">
+          🔊 Dengar Penjelasan
+        </button>
+      </div>
+
+      <div class="map-frame">
+        <!-- Ganti nama file gambar di bawah sesuai referensi peta Anda -->
+        <img
+          src="assets/peta-indonesia.jpg"
+          alt="Peta Pembagian Wilayah Flora dan Fauna Indonesia (Asiatis, Peralihan, dan Australis)"
+          class="map-img-real"
+          onerror="this.style.display='none'; document.getElementById('mapFallback').style.display='block';"
+        />
+        <div id="mapFallback" style="display:none; padding:40px 20px; background:#fff; border-radius:16px; color:#475569; font-weight:700;">
+          Slot Gambar Peta Indonesia Realistis<br>
+          <small>Simpan file gambar referensi peta Anda di folder <strong>assets/peta-indonesia.jpg</strong></small>
+        </div>
+
+        <div class="map-legend">
+          <div class="legend-item leg-asiatis">
+            🔵 ASIATIS (Indonesia Barat)<br>
+            <small>Sumatra, Jawa, Kalimantan, Bali</small>
+          </div>
+          <div class="legend-item leg-peralihan">
+            🟠 PERALIHAN (Indonesia Tengah)<br>
+            <small>Sulawesi, Nusa Tenggara, Maluku</small>
+          </div>
+          <div class="legend-item leg-australis">
+            🟢 AUSTRALIS (Indonesia Timur)<br>
+            <small>Papua &amp; Kepulauan Sekitarnya</small>
+          </div>
+        </div>
+
+        <div class="map-lines-note">
+          ⚡ <strong>Garis Wallace</strong> memisahkan Asiatis &amp; Peralihan &nbsp;•&nbsp;
+          <strong>Garis Weber</strong> memisahkan Peralihan &amp; Australis
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <button class="btn btn-light" onclick="go('materi')">← Pengertian Flora &amp; Fauna</button>
+        <button class="btn btn-green" onclick="sfx('good'); go('materi-zona')">Lanjut: Pilih Wilayah &amp; Tantangan →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5C. MATERI TAHAP 3: PILIH WILAYAH & TANTANGAN -->
+  <section id="sc-materi-zona" class="scene">
+    <div class="panel">
+      <div class="materi-steps">
+        <span class="step-pill">1. Pengertian Flora &amp; Fauna</span>
+        <span class="step-pill">2. Peta Pembagian Wilayah</span>
+        <span class="step-pill active">3. Detail Wilayah &amp; Tantangan</span>
+      </div>
+
+      <div class="panel-head">
+        <div>
+          <h2>🧭 Eksplorasi 3 Wilayah &amp; Tantangan</h2>
+          <p style="color:var(--muted);">Pilih salah satu zona untuk melihat 8 contoh flora/fauna dan mengerjakan 5 soal tantangan.</p>
+        </div>
+        <button class="btn btn-orange" onclick="go('gamehub')">🎮 Lanjut ke Arena Game →</button>
+      </div>
+
+      <div class="zone-grid">
+        <div class="zone-island z-asiatis" onclick="openZone('asiatis')">
+          <div class="big-em">🐅🌺</div>
+          <h3>Zona Asiatis (Barat)</h3>
+          <p>Sumatra, Jawa, Kalimantan, Bali</p>
+          <span class="zone-badge" id="zstat-asiatis">8 Spesies • 5 Soal</span>
+        </div>
+        <div class="zone-island z-peralihan" onclick="openZone('peralihan')">
+          <div class="big-em">🦎🌼</div>
+          <h3>Zona Peralihan (Tengah)</h3>
+          <p>Sulawesi, Nusa Tenggara, Maluku</p>
+          <span class="zone-badge" id="zstat-peralihan">8 Spesies • 5 Soal</span>
+        </div>
+        <div class="zone-island z-australis" onclick="openZone('australis')">
+          <div class="big-em">🦜🌴</div>
+          <h3>Zona Australis (Timur)</h3>
+          <p>Papua &amp; Kepulauan Sekitarnya</p>
+          <span class="zone-badge" id="zstat-australis">8 Spesies • 5 Soal</span>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-start; margin-top:18px;">
+        <button class="btn btn-light" onclick="go('materi-peta')">← Kembali ke Peta</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. DETAIL MATERI 8 SPESIES PER ZONA -->
+  <section id="sc-zone" class="scene">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 id="zoneTitle">Zona</h2>
+          <p id="zoneDesc" style="color:var(--muted); margin-top:4px;"></p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-light" onclick="go('materi-zona')">← Pilih Zona</button>
+          <button class="btn btn-green" onclick="startZoneQuiz()">🎯 Tantangan 5 Soal →</button>
+        </div>
+      </div>
+      <p style="font-size:0.95rem; font-weight:700; color:#0284c7;">🔊 Sentuh salah satu kartu flora/fauna untuk mendengarkan penjelasannya!</p>
+      <div class="species-grid" id="speciesGrid"></div>
+    </div>
+  </section>
+
+  <!-- 7. TANTANGAN 5 SOAL PER ZONA -->
+  <section id="sc-quiz" class="scene">
+    <div class="panel" style="max-width:860px;">
+      <div class="panel-head">
+        <h2 id="quizHead">Tantangan Zona</h2>
+        <button class="btn btn-light" onclick="go('zone')">← Kembali ke Materi</button>
+      </div>
+      <div class="quiz-q" id="quizQuestion"></div>
+      <div class="quiz-opts" id="quizOptions"></div>
+      <div class="fb-box" id="quizFb"></div>
+      <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+        <button class="btn btn-blue" id="quizNextBtn" style="display:none;" onclick="nextZoneQ()">Soal Berikutnya →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. ARENA GAME HUB (ISI NAMA SISWA / KELOMPOK DI SINI) -->
+  <section id="sc-gamehub" class="scene">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>🎮 Arena Permainan &amp; Evaluasi</h2>
+          <p style="color:var(--muted);">Masukkan nama siswa atau nama kelompok sebelum memulai giliran bermain.</p>
+        </div>
+        <button class="btn btn-light" onclick="go('materi-zona')">← Kembali ke Materi</button>
+      </div>
+
+      <div class="name-bar">
+        <div class="name-bar-left">
+          <label for="playerInput" style="font-weight:900; color:#854d0e;">Nama Siswa / Kelompok:</label>
+          <input type="text" id="playerInput" placeholder="Contoh: Andi / Kelompok 1" />
+          <button class="btn btn-green" onclick="setPlayerFromHub()">✅ Simpan Pemain</button>
+        </div>
+        <div class="active-player-tag" id="hubActiveTag">Pemain aktif: belum dipilih</div>
+      </div>
+
+      <div class="zone-grid" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));">
+        <div class="zone-island z-asiatis" onclick="startSortGame()">
+          <div class="big-em">🚢</div>
+          <h3>1. Antar Satwa (Acak)</h3>
+          <p>10 flora/fauna muncul acak dari 24 koleksi. Kirim ke zona asalnya!</p>
+          <span class="zone-badge">Mulai Main →</span>
+        </div>
+        <div class="zone-island z-australis" onclick="startCatchGame()">
+          <div class="big-em">🌳</div>
+          <h3>2. Selamatkan Hutan</h3>
+          <p>Tangkap alam &amp; satwa dalam 20 detik, hindari api &amp; kapak!</p>
+          <span class="zone-badge">Mulai Main →</span>
+        </div>
+        <div class="zone-island z-peralihan" onclick="go('scores')">
+          <div class="big-em">🏆</div>
+          <h3>3. Rekapan &amp; Juara</h3>
+          <p>Lihat skor semua pemain &amp; pemenang Juara 1, 2, dan 3!</p>
+          <span class="zone-badge">Buka Rekapan →</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. GAME 1: ANTAR SATWA (ACAK) -->
+  <section id="sc-sort" class="scene">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>🚢 Antar Satwa ke Rumah Aslinya (<span id="sortCount">1/10</span>)</h2>
+        <button class="btn btn-light" onclick="go('gamehub')">← Keluar</button>
+      </div>
+      <div class="active-animal">
+        <div class="em" id="sortEm">🐅</div>
+        <h3 id="sortName">Nama Spesies</h3>
+        <span class="sp-tag fauna" id="sortType">Fauna</span>
+      </div>
+      <div class="drop-grid">
+        <button class="drop-btn asiatis" onclick="checkSort('asiatis')">🔵 ASIATIS<small>Sumatra • Jawa • Kalimantan</small></button>
+        <button class="drop-btn peralihan" onclick="checkSort('peralihan')">🟠 PERALIHAN<small>Sulawesi • NTT • Maluku</small></button>
+        <button class="drop-btn australis" onclick="checkSort('australis')">🟢 AUSTRALIS<small>Papua &amp; Sekitarnya</small></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. GAME 2: SELAMATKAN HUTAN -->
+  <section id="sc-catch" class="scene">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>⏱️ <span id="catchTime">20</span>s — Sentuh Satwa &amp; Pohon! Hindari 🔥 🪓</h2>
+        <button class="btn btn-light" onclick="stopCatch(); go('gamehub')">← Keluar</button>
+      </div>
+      <div class="sky-arena" id="arena"></div>
+    </div>
+  </section>
+
+  <!-- 11. REKAPAN SKOR & PODIUM JUARA 1, 2, 3 -->
+  <section id="sc-scores" class="scene">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>🏆 Rekapan Skor &amp; Pemenang Kelas</h2>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-orange" onclick="go('gamehub')">🎮 Giliran Berikutnya</button>
+          <button class="btn btn-red" onclick="clearScores()">🗑️ Reset Semua</button>
+          <button class="btn btn-light" onclick="go('home')">← Beranda</button>
+        </div>
+      </div>
+
+      <!-- Podium Juara 1, 2, 3 -->
+      <div class="podium-grid" id="podiumGrid">
+        <div class="podium-card podium-2">
+          <div class="podium-medal">🥈</div>
+          <div class="podium-rank">Juara 2</div>
+          <div class="podium-name" id="p2Name">-</div>
+          <div class="podium-pts" id="p2Score">0 poin</div>
+        </div>
+        <div class="podium-card podium-1">
+          <div class="podium-medal">🥇</div>
+          <div class="podium-rank">Juara 1</div>
+          <div class="podium-name" id="p1Name">-</div>
+          <div class="podium-pts" id="p1Score">0 poin</div>
+        </div>
+        <div class="podium-card podium-3">
+          <div class="podium-medal">🥉</div>
+          <div class="podium-rank">Juara 3</div>
+          <div class="podium-name" id="p3Name">-</div>
+          <div class="podium-pts" id="p3Score">0 poin</div>
+        </div>
+      </div>
+
+      <h3 style="color:#0369a1; margin-bottom:6px;">📋 Daftar Rekapan Seluruh Pemain / Kelompok</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Peringkat</th>
+            <th>Nama Siswa / Kelompok</th>
+            <th>Antar Satwa</th>
+            <th>Selamatkan Hutan</th>
+            <th>Total Skor</th>
+          </tr>
+        </thead>
+        <tbody id="scoreBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <script>
+    /* ===== DATA 24 SPESIES (8 PER ZONA: 4 FLORA + 4 FAUNA) ===== */
+    const ZONES = {
+      asiatis: {
+        title: "Zona Asiatis (Indonesia Bagian Barat)",
+        desc: "Meliputi Sumatra, Jawa, Kalimantan, dan Bali. Dibatasi garis Wallace di sebelah timur. Ciri utamanya banyak mamalia besar dan hutan hujan tropis.",
+        species: [
+          { type: "fauna", em: "🐅", name: "Harimau Sumatra", info: "Kucing besar endemik Sumatra yang hidup di hutan hujan." },
+          { type: "fauna", em: "🐘", name: "Gajah Sumatra", info: "Mamalia darat terbesar di Indonesia yang hidup berkelompok." },
+          { type: "fauna", em: "🦧", name: "Orangutan", info: "Kera besar cerdas berbulu cokelat kemerahan di Sumatra dan Kalimantan." },
+          { type: "fauna", em: "🦏", name: "Badak Bercula Satu", info: "Satwa sangat langka yang dilindungi di Taman Nasional Ujung Kulon, Jawa." },
+          { type: "flora", em: "🌺", name: "Rafflesia arnoldii", info: "Bunga raksasa langka yang tumbuh di hutan Bengkulu dan Sumatra." },
+          { type: "flora", em: "🌷", name: "Bunga Bangkai", info: "Tumbuhan tinggi khas Sumatra yang mengeluarkan aroma menyengat saat mekar." },
+          { type: "flora", em: "🌳", name: "Pohon Meranti", info: "Pohon hutan tropis tinggi penghasil kayu penting di Kalimantan." },
+          { type: "flora", em: "🎋", name: "Rotan", info: "Tumbuhan merambat kuat yang banyak dimanfaatkan untuk kerajinan." }
+        ],
+        quiz: [
+          { q: "Pulau yang termasuk ke dalam wilayah persebaran Zona Asiatis adalah...", o: ["Papua", "Sumatra dan Jawa", "Sulawesi", "Maluku"], a: 1 },
+          { q: "Garis khayal yang memisahkan Zona Asiatis dengan Zona Peralihan adalah...", o: ["Garis Weber", "Garis Lintang", "Garis Wallace", "Garis Bujur"], a: 2 },
+          { q: "Manakah yang termasuk fauna khas Zona Asiatis?", o: ["Komodo", "Cenderawasih", "Kasuari", "Orangutan"], a: 3 },
+          { q: "Bunga raksasa langka yang ditemukan di hutan Sumatra adalah...", o: ["Rafflesia arnoldii", "Anggrek Papua", "Pohon Sagu", "Kayu Cendana"], a: 0 },
+          { q: "Di mana habitat alami Badak Bercula Satu yang dilindungi?", o: ["Pulau Komodo", "Ujung Kulon, Jawa", "Papua Barat", "Pulau Sulawesi"], a: 1 }
+        ]
+      },
+      peralihan: {
+        title: "Zona Peralihan (Indonesia Bagian Tengah)",
+        desc: "Meliputi Sulawesi, Nusa Tenggara, dan Maluku. Berada di antara garis Wallace dan garis Weber sehingga memiliki banyak satwa endemik unik.",
+        species: [
+          { type: "fauna", em: "🦎", name: "Komodo", info: "Kadal terbesar di dunia yang hanya ada di Nusa Tenggara Timur." },
+          { type: "fauna", em: "🐃", name: "Anoa", info: "Kerbau kerdil endemik yang hanya hidup di hutan Sulawesi." },
+          { type: "fauna", em: "🐗", name: "Babirusa", info: "Satwa endemik Sulawesi dan Maluku yang memiliki taring melengkung ke atas." },
+          { type: "fauna", em: "🐵", name: "Tarsius", info: "Primata mungil bermata besar yang aktif di malam hari di Sulawesi." },
+          { type: "flora", em: "🪵", name: "Kayu Cendana", info: "Pohon berkayu harum khas Nusa Tenggara Timur." },
+          { type: "flora", em: "🌸", name: "Bunga Cempaka", info: "Bunga harum berwarna putih atau kuning yang banyak tumbuh di wilayah tengah." },
+          { type: "flora", em: "🌰", name: "Pala", info: "Tumbuhan rempah asli Kepulauan Maluku yang sangat bernilai." },
+          { type: "flora", em: "🌿", name: "Cengkeh", info: "Tanaman rempah harum khas Maluku yang menjadi kebanggaan Indonesia." }
+        ],
+        quiz: [
+          { q: "Wilayah Indonesia yang termasuk Zona Peralihan adalah...", o: ["Kalimantan", "Jawa", "Sulawesi dan Nusa Tenggara", "Papua"], a: 2 },
+          { q: "Kadal terbesar di dunia yang merupakan satwa endemik Nusa Tenggara Timur adalah...", o: ["Komodo", "Iguana", "Biawak", "Anoa"], a: 0 },
+          { q: "Zona Peralihan dibatasi di sebelah timur oleh...", o: ["Garis Khatulistiwa", "Garis Weber", "Garis Wallace", "Garis Pantai"], a: 1 },
+          { q: "Contoh flora rempah khas Kepulauan Maluku di Zona Peralihan adalah...", o: ["Rafflesia", "Pohon Sagu", "Pala dan Cengkeh", "Pohon Meranti"], a: 2 },
+          { q: "Primata mungil bermata besar endemik Sulawesi disebut...", o: ["Orangutan", "Gajah", "Kanguru", "Tarsius"], a: 3 }
+        ]
+      },
+      australis: {
+        title: "Zona Australis (Indonesia Bagian Timur)",
+        desc: "Meliputi Papua dan kepulauan sekitarnya. Ciri khasnya adalah banyaknya burung berbulu indah serta hewan berkantung.",
+        species: [
+          { type: "fauna", em: "🦜", name: "Burung Cenderawasih", info: "Burung khas Papua berbulu sangat indah dan berwarna-warni." },
+          { type: "fauna", em: "🦤", name: "Burung Kasuari", info: "Burung besar tidak bisa terbang yang memiliki tanduk pelindung di kepala." },
+          { type: "fauna", em: "🦘", name: "Kanguru Pohon", info: "Hewan berkantung yang pandai memanjat pohon di hutan Papua." },
+          { type: "fauna", em: "🐦", name: "Kakatua Raja", info: "Burung berbulu hitam dengan jambul tegak khas wilayah timur Indonesia." },
+          { type: "flora", em: "🌴", name: "Pohon Sagu", info: "Tumbuhan khas rawa Papua yang batangnya diolah menjadi pangan pokok." },
+          { type: "flora", em: "🍃", name: "Matoa", info: "Pohon buah asli Papua yang rasanya perpaduan kelengkeng dan rambutan." },
+          { type: "flora", em: "🌺", name: "Anggrek Hitam Papua", info: "Bunga anggrek unik dan langka yang tumbuh di hutan Papua." },
+          { type: "flora", em: "🌾", name: "Buah Merah", info: "Tumbuhan khas pegunungan Papua yang kaya gizi." }
+        ],
+        quiz: [
+          { q: "Wilayah Indonesia yang termasuk Zona Australis adalah...", o: ["Sumatra", "Jawa", "Sulawesi", "Papua"], a: 3 },
+          { q: "Ciri khas burung yang banyak hidup di Zona Australis adalah...", o: ["Berbulu indah dan berwarna-warni", "Tidak punya sayap sama sekali", "Hanya hidup di gurun", "Berwarna serba abu-abu"], a: 0 },
+          { q: "Hewan berkantung yang pandai memanjat pohon di Papua adalah...", o: ["Harimau", "Kanguru Pohon", "Anoa", "Badak"], a: 1 },
+          { q: "Tumbuhan khas rawa di Papua yang dijadikan bahan pangan pokok adalah...", o: ["Rotan", "Cengkeh", "Pohon Sagu", "Kayu Cendana"], a: 2 },
+          { q: "Upaya tepat untuk melestarikan flora dan fauna langka adalah...", o: ["Menebang hutan liar", "Memburu satwa langka", "Membuang sampah di sungai", "Menjaga habitat & menanam pohon"], a: 3 }
+        ]
+      }
+    };
+
+    /* ===== SUARA GAME & VOICE-OVER ===== */
+    let soundOn = true;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let actx;
+    function play(freq, dur, type='triangle', vol=0.14, delay=0) {
+      if (!soundOn) return;
+      if (!actx) actx = new AudioCtx();
+      if (actx.state === 'suspended') actx.resume();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.value = freq; g.gain.value = vol;
+      o.connect(g); g.connect(actx.destination);
+      const t = actx.currentTime + delay;
+      o.start(t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.stop(t + dur);
+    }
+    function sfx(k) {
+      if (k === 'good') { play(523,0.09,'triangle',0.15,0); play(784,0.16,'triangle',0.15,0.08); }
+      if (k === 'bad')  { play(200,0.18,'sawtooth',0.12,0); play(140,0.22,'sawtooth',0.12,0.1); }
+      if (k === 'win')  { [523,659,784,1046].forEach((f,i)=>play(f,0.18,'triangle',0.15,i*0.09)); }
+    }
+    function speak(text) {
+      if (!soundOn || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'id-ID'; u.rate = 0.98;
+      window.speechSynthesis.speak(u);
+    }
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById('btnSound').textContent = soundOn ? '🔊 ON' : '🔇 OFF';
+      if (!soundOn && window.speechSynthesis) window.speechSynthesis.cancel();
+    }
+    function burstText(txt, x, y, color='#fef08a') {
+      const el = document.createElement('div');
+      el.className = 'burst'; el.textContent = txt;
+      el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.color = color;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 800);
+    }
+
+    /* ===== MANAJEMEN PEMAIN & PAPAN SKOR (KHUSUS GAME) ===== */
+    let currentPlayer = null;
+    let hearts = 3;
+    let scores = JSON.parse(localStorage.getItem('nusantara_scores_v2') || '{}');
+
+    function saveScores() {
+      localStorage.setItem('nusantara_scores_v2', JSON.stringify(scores));
+    }
+    function getTotal(p) {
+      const s = scores[p];
+      return s ? (s.sort + s.catch) : 0;
+    }
+    function updateHud() {
+      document.getElementById('hudName').textContent = currentPlayer || 'Mode Belajar';
+      document.getElementById('hudScore').textContent = currentPlayer ? getTotal(currentPlayer) : 0;
+      document.getElementById('hudHearts').textContent = '❤️'.repeat(Math.max(0, hearts)) + '🖤'.repeat(Math.max(0, 3 - hearts));
+      const tag = document.getElementById('hubActiveTag');
+      if (tag) {
+        tag.textContent = currentPlayer
+          ? `Pemain aktif: ${currentPlayer} (${getTotal(currentPlayer)} poin)`
+          : 'Pemain aktif: belum dipilih';
+      }
+    }
+    function setPlayerFromHub() {
+      const input = document.getElementById('playerInput');
+      const clean = input.value.trim();
+      if (!clean) {
+        alert('Silakan ketik Nama Siswa atau Nama Kelompok terlebih dahulu!');
+        input.focus();
+        return;
+      }
+      currentPlayer = clean;
+      if (!scores[clean]) scores[clean] = { sort: 0, catch: 0 };
+      saveScores();
+      sfx('good');
+      updateHud();
+    }
+    function requirePlayerForGame() {
+      const input = document.getElementById('playerInput');
+      if (!currentPlayer && input && input.value.trim()) {
+        setPlayerFromHub();
+      }
+      if (!currentPlayer) {
+        alert('Masukkan Nama Siswa / Kelompok dulu di kotak kuning sebelum memulai game!');
+        if (input) input.focus();
+        return false;
+      }
+      return true;
+    }
+    function finishTurnAndReturn() {
+      const finishedName = currentPlayer;
+      sfx('win');
+      alert(`Selesai! Skor untuk "${finishedName}" sudah tersimpan.\nSilakan masukkan nama pemain berikutnya.`);
+      currentPlayer = null;
+      hearts = 3;
+      const inp = document.getElementById('playerInput');
+      if (inp) inp.value = '';
+      go('gamehub');
+      if (inp) inp.focus();
+    }
+    function renderScores() {
+      const list = Object.keys(scores).sort((a, b) => getTotal(b) - getTotal(a));
+
+      // Update Podium Juara 1, 2, 3
+      const p1 = list[0], p2 = list[1], p3 = list[2];
+      document.getElementById('p1Name').textContent = p1 || '-';
+      document.getElementById('p1Score').textContent = p1 ? `${getTotal(p1)} poin` : '0 poin';
+      document.getElementById('p2Name').textContent = p2 || '-';
+      document.getElementById('p2Score').textContent = p2 ? `${getTotal(p2)} poin` : '0 poin';
+      document.getElementById('p3Name').textContent = p3 || '-';
+      document.getElementById('p3Score').textContent = p3 ? `${getTotal(p3)} poin` : '0 poin';
+
+      // Update Tabel Rekapan
+      const body = document.getElementById('scoreBody');
+      body.innerHTML = '';
+      if (!list.length) {
+        body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b;">Belum ada skor pemain/kelompok. Silakan bermain di Arena Game!</td></tr>';
+        return;
+      }
+      list.forEach((name, idx) => {
+        const s = scores[name];
+        const rankLabel = idx === 0 ? '🥇 Juara 1' : idx === 1 ? '🥈 Juara 2' : idx === 2 ? '🥉 Juara 3' : `#${idx + 1}`;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><strong>${rankLabel}</strong></td><td>${name}</td><td>${s.sort}</td><td>${s.catch}</td><td><strong>${getTotal(name)}</strong></td>`;
+        body.appendChild(tr);
+      });
+    }
+    function clearScores() {
+      if (!confirm('Hapus semua data rekapan skor kelas?')) return;
+      scores = {}; currentPlayer = null;
+      const inp = document.getElementById('playerInput');
+      if (inp) inp.value = '';
+      saveScores(); renderScores(); updateHud();
+    }
+
+    /* ===== NAVIGASI ===== */
+    let catchTimer = null, spawnTimer = null;
+    function stopCatch() { clearInterval(catchTimer); clearInterval(spawnTimer); }
+    function go(id) {
+      stopCatch();
+      window.speechSynthesis && window.speechSynthesis.cancel();
+      document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+      document.getElementById('sc-' + id).classList.add('active');
+      if (id === 'scores') renderScores();
+      updateHud();
+    }
+
+    /* ===== MATERI & TANTANGAN 5 SOAL PER ZONA ===== */
+    let curZone = 'asiatis', curQ = 0, quizRight = 0;
+    function openZone(key) {
+      curZone = key;
+      const z = ZONES[key];
+      document.getElementById('zoneTitle').textContent = z.title;
+      document.getElementById('zoneDesc').textContent = z.desc;
+      const grid = document.getElementById('speciesGrid');
+      grid.innerHTML = '';
+      z.species.forEach(sp => {
+        const c = document.createElement('div');
+        c.className = 'sp-card';
+        c.innerHTML = `<div class="em">${sp.em}</div><span class="sp-tag ${sp.type}">${sp.type}</span><h4>${sp.name}</h4><p>${sp.info}</p>`;
+        c.onclick = () => speak(`${sp.name}. ${sp.info}`);
+        grid.appendChild(c);
+      });
+      go('zone');
+    }
+    function startZoneQuiz() {
+      curQ = 0; quizRight = 0;
+      go('quiz');
+      renderZoneQ();
+    }
+    function renderZoneQ() {
+      const z = ZONES[curZone];
+      const item = z.quiz[curQ];
+      document.getElementById('quizHead').textContent = `${z.title} — Soal ${curQ+1}/5`;
+      document.getElementById('quizQuestion').textContent = item.q;
+      const opts = document.getElementById('quizOptions');
+      opts.innerHTML = '';
+      const fb = document.getElementById('quizFb');
+      fb.className = 'fb-box'; fb.textContent = '';
+      document.getElementById('quizNextBtn').style.display = 'none';
+
+      item.o.forEach((txt, idx) => {
+        const b = document.createElement('button');
+        b.className = 'opt-btn';
+        b.textContent = String.fromCharCode(65 + idx) + '. ' + txt;
+        b.onclick = () => {
+          document.querySelectorAll('#quizOptions .opt-btn').forEach(x => x.disabled = true);
+          if (idx === item.a) {
+            b.classList.add('correct'); sfx('good'); quizRight++;
+            fb.className = 'fb-box show ok'; fb.textContent = '✅ Benar!';
+          } else {
+            b.classList.add('wrong');
+            document.querySelectorAll('#quizOptions .opt-btn')[item.a].classList.add('correct');
+            sfx('bad');
+            fb.className = 'fb-box show err'; fb.textContent = '❌ Kurang tepat. Perhatikan jawaban yang benar ya!';
+          }
+          const nb = document.getElementById('quizNextBtn');
+          nb.style.display = 'inline-flex';
+          nb.textContent = curQ < 4 ? 'Soal Berikutnya →' : 'Selesai Tantangan →';
+        };
+        opts.appendChild(b);
+      });
+    }
+    function nextZoneQ() {
+      if (curQ < 4) { curQ++; renderZoneQ(); }
+      else {
+        sfx('win');
+        document.getElementById('zstat-' + curZone).textContent = `✅ Selesai (${quizRight}/5)`;
+        go('materi-zona');
+      }
+    }
+
+    /* ===== GAME 1: ANTAR SATWA (24 SPESIES, ACAK 10) ===== */
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+    let sortPool = [], sIdx = 0;
+    function startSortGame() {
+      if (!requirePlayerForGame()) return;
+      const all = [];
+      ['asiatis','peralihan','australis'].forEach(z => {
+        ZONES[z].species.forEach(sp => all.push({ ...sp, zone: z }));
+      });
+      sortPool = shuffle(all).slice(0, 10);
+      sIdx = 0; hearts = 3;
+      go('sort');
+      renderSort();
+    }
+    function renderSort() {
+      const item = sortPool[sIdx];
+      document.getElementById('sortCount').textContent = `${sIdx+1}/${sortPool.length}`;
+      document.getElementById('sortEm').textContent = item.em;
+      document.getElementById('sortName').textContent = item.name;
+      const tag = document.getElementById('sortType');
+      tag.textContent = item.type;
+      tag.className = 'sp-tag ' + item.type;
+    }
+    function checkSort(choice) {
+      const item = sortPool[sIdx];
+      if (choice === item.zone) {
+        sfx('good');
+        scores[currentPlayer].sort += 15; saveScores();
+        burstText('+15 ⭐', window.innerWidth/2 - 30, window.innerHeight/2 - 40, '#4ade80');
+        sIdx++;
+        if (sIdx >= sortPool.length) {
+          setTimeout(finishTurnAndReturn, 600);
+        } else {
+          renderSort();
+        }
+      } else {
+        sfx('bad');
+        hearts = Math.max(0, hearts - 1);
+        burstText('Salah!', window.innerWidth/2 - 30, window.innerHeight/2 - 40, '#fda4af');
+        if (hearts === 0) {
+          setTimeout(finishTurnAndReturn, 600);
+        }
+      }
+      updateHud();
+    }
+
+    /* ===== GAME 2: SELAMATKAN HUTAN ===== */
+    function startCatchGame() {
+      if (!requirePlayerForGame()) return;
+      let t = 20;
+      document.getElementById('catchTime').textContent = t;
+      document.getElementById('arena').innerHTML = '';
+      go('catch');
+
+      spawnTimer = setInterval(() => {
+        const arena = document.getElementById('arena');
+        const good = Math.random() > 0.3;
+        const em = good
+          ? ['🌱','🌳','🦜','🐅','🦎','🐘'][Math.floor(Math.random()*6)]
+          : ['🔥','🪓'][Math.floor(Math.random()*2)];
+        const b = document.createElement('button');
+        b.className = 'target-critter ' + (good ? 'good' : 'bad');
+        b.textContent = em;
+        b.style.left = Math.floor(Math.random() * Math.max(30, arena.clientWidth - 96)) + 'px';
+        b.style.top  = Math.floor(Math.random() * Math.max(30, arena.clientHeight - 96)) + 'px';
+        b.onclick = (e) => {
+          if (good) {
+            sfx('good'); scores[currentPlayer].catch += 10;
+            burstText('+10', e.clientX, e.clientY, '#fde047');
+          } else {
+            sfx('bad'); scores[currentPlayer].catch = Math.max(0, scores[currentPlayer].catch - 5);
+            burstText('-5', e.clientX, e.clientY, '#fb7185');
+          }
+          saveScores(); updateHud(); b.remove();
+        };
+        arena.appendChild(b);
+        setTimeout(() => b.remove(), 1500);
+      }, 720);
+
+      catchTimer = setInterval(() => {
+        t--;
+        document.getElementById('catchTime').textContent = t;
+        if (t <= 0) {
+          stopCatch();
+          finishTurnAndReturn();
+        }
+      }, 1000);
+    }
+
+    updateHud();
+  </script>
+</body>
+</html>
